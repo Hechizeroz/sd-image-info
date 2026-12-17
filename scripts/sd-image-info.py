@@ -30,8 +30,8 @@ def tab():
     with gr.Blocks(analytics_enabled=False) as sd_image_info:
         with gr.Column(variant='compact', elem_id='SDImageInfo-Column'), gr.Row(equal_height=False, elem_id='SDImageInfo-Row'):
             with FormColumn(variant='compact', scale=3, elem_id='SDImageInfo-Image-Column'):
-                image = gr.Image(elem_id='SDImageInfo-Image', type='pil', source='upload', show_label=False)
-                image.change(fn=None, _js='() => SDImageInfoParser()')
+                image = gr.Image(elem_id='SDImageInfo-Image', type='pil', sources=['upload'], show_label=False)
+                image.change(fn=None, js='() => SDImageInfoParser()')
 
                 with FormRow(variant='compact', elem_id='SDImageInfo-SendButton'):
                     buttons = tempe.create_buttons(['txt2img', 'img2img', 'inpaint', 'extras'])

@@ -210,7 +210,7 @@ function SDImageInfoTranslate() {
 
 function SDImageInfoTabLayout() {
   const Tab = _('tab_SDImageInfo'), Nav = $('.tabs.gradio-tabs');
-  if (Tab?.style.display !== 'block') return;
+  if (!Tab || !Nav || window.getComputedStyle(Tab).display === 'none') return;
 
   const rect = Nav.getBoundingClientRect(),
   top = +(rect.top + scrollY + rect.height).toFixed(2),

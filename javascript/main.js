@@ -6,7 +6,7 @@ const sdimginfoS = 'sdimginfo-style', sdimginfoC = 'sdimginfo-config', sdimginfo
 let SDImageInfoImageViewer = null, SDImageInfoNonLocal = false;
 
 let SDImageInfoStarted = false;
-console.log('[SDImageInfo] main.js v5 cargado');
+console.log('[SDImageInfo] main.js v7 cargado');
 
 function SDImageInfoInit() {
   const ready = ['tab_SDImageInfo', 'SDImageInfo-Column', 'SDImageInfo-Row', 'SDImageInfo-Image', 'SDImageInfo-HTML', 'SDImageInfo-ENV']
@@ -229,55 +229,41 @@ function SDImageInfoTabLayout() {
 
   const rect = Nav.getBoundingClientRect(),
   top = +(rect.top + scrollY + rect.height).toFixed(2),
-  height = +(document.body.clientHeight - top).toFixed(2);
+  height = +(window.innerHeight - rect.bottom).toFixed(2);
 
   Object.assign(Tab.style, { top: `${top}px`, height: `${height}px` });
 }
 
 function SDImageInfoTabChange() {
-  const styleId = 'SDImageInfo-HideScrollBar',
+  const styleId = 'SDImageInfo-HideScrollBar';
+  let wasVisible = false;
 
-  tabId = 'tab_SDImageInfo',
-  tabNav = $('#tabs > .tab-wrapper') || $('#tabs > .tab-nav'),
-  footer = _('footer'),
+  // Se consulta el DOM cada vez: Gradio 6 puede redibujar estos elementos
+  const sync = () => {
+    const tab = _('tab_SDImageInfo'),
+    visible = SDImageInfoVisible(),
+    others = [_('footer'), $('#tabs > .tab-wrapper') || $('#tabs > .tab-nav')];
 
-  css = `
-    ::-webkit-scrollbar {
-      width: 0 !important;
-      height: 0 !important;
-    }
-  `,
-
-  TabChange = (Id, ON, OFF) => {
-    const tab = _(Id),
-    check = () => {
-      const d = window.getComputedStyle(tab).display !== 'none';
-      if (d !== tab.__l) { tab.__l = d; d ? ON?.(tab) : OFF?.(tab); }
-    };
-
-    check();
-
-    const obs = new MutationObserver(check);
-    obs.observe(tab, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
-  };
-
-  TabChange(tabId,
-    () => {
-      SDImageInfoTabLayout();
-
-      [footer, tabNav].forEach(el => el?.classList.add(sdimginfoS));
+    if (visible) {
+      others.forEach(el => el?.classList.add(sdimginfoS));
+      if (!wasVisible || !tab.style.top) SDImageInfoTabLayout();
       document.documentElement.style.scrollbarWidth = 'none';
-
-      if (!_(styleId)) {
-        document.head.appendChild(SDImgInfoEL('style', { id: styleId, html: css }));
-      }
-    },
-    () => {
-      [footer, tabNav].forEach(el => el?.classList.remove(sdimginfoS));
+      if (!_(styleId)) document.head.appendChild(SDImgInfoEL('style', {
+        id: styleId,
+        html: '::-webkit-scrollbar { width: 0 !important; height: 0 !important; } #footer { display: none !important; }'
+      }));
+    } else if (wasVisible) {
+      others.forEach(el => el?.classList.remove(sdimginfoS));
       document.documentElement.style.scrollbarWidth = '';
       _(styleId)?.remove();
     }
-  );
+
+    wasVisible = visible;
+  };
+
+  sync();
+  onUiTabChange(sync);
+  setInterval(sync, 400);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

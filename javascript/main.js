@@ -6,7 +6,7 @@ const sdimginfoS = 'sdimginfo-style', sdimginfoC = 'sdimginfo-config', sdimginfo
 let SDImageInfoImageViewer = null, SDImageInfoNonLocal = false;
 
 let SDImageInfoStarted = false;
-console.log('[SDImageInfo] main.js v4 cargado');
+console.log('[SDImageInfo] main.js v5 cargado');
 
 function SDImageInfoInit() {
   const ready = ['tab_SDImageInfo', 'SDImageInfo-Column', 'SDImageInfo-Row', 'SDImageInfo-Image', 'SDImageInfo-HTML', 'SDImageInfo-ENV']
@@ -395,10 +395,13 @@ async function SDImageInfoParser() {
 function SDImageInfoSendButton(id) {
   const OutputRaw = window.SDImageInfoRawOutput,
 
+  // Se repite tras el pegado, que llega después del clic
   ADetailer = (id) => {
-    const i = `script_${id.replace('_tab', '')}_adetailer_ad_main_accordion-visible-checkbox`,
-    cb = _(i);
-    if (cb && !cb.checked) cb.click();
+    const i = `script_${id === 'txt2img_tab' ? 'txt2img' : 'img2img'}_adetailer_ad_main_accordion`;
+    [0, 700, 2000].forEach(ms => setTimeout(() => {
+      if (!_(i)) return console.warn('[SDImageInfo] no existe', i);
+      if (typeof inputAccordionChecked === 'function') inputAccordionChecked(i, true);
+    }, ms));
   },
 
   mahiro = (id) => {
@@ -407,8 +410,9 @@ function SDImageInfoSendButton(id) {
     if (cb && !cb.checked) cb.click();
   };
 
+  if (['txt2img_tab', 'img2img_tab', 'inpaint_tab'].includes(id) && OutputRaw?.includes('ADetailer model')) ADetailer(id);
+
   if (['txt2img_tab', 'img2img_tab'].includes(id)) {
-    if (OutputRaw?.includes('ADetailer model')) ADetailer(id);
     if (OutputRaw?.includes('mahiro_cfg_enabled: True')) mahiro(id);
   }
 
@@ -562,6 +566,10 @@ fill="currentColor" stroke="" stroke-width="2"/>
 </svg>`,
 
   arrow: () => `
+<svg height="100%" width="100%" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve">
+<polygon fill="currentColor" points="95.936,214.656 256,378.016 416.064,214.656 366.096,165.856 256,278.208 145.904,165.856"/>
+</svg>`
+};
 <svg height="100%" width="100%" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve">
 <polygon fill="currentColor" points="95.936,214.656 256,378.016 416.064,214.656 366.096,165.856 256,278.208 145.904,165.856"/>
 </svg>`

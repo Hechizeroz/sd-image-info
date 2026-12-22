@@ -1202,3 +1202,8 @@ body.sdimginfo-body-dont-scroll {
 #SDImageInfo-Image .icon-button-wrapper {
   display: none !important;
 }
+
+/* Respaldo por si el JavaScript no fija el alto de la pestaña */
+#tab_SDImageInfo {
+  height: calc(100vh - 145px);
+}

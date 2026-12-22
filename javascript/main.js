@@ -5,8 +5,17 @@ window.$$ ??= s => document.querySelectorAll(s);
 const sdimginfoS = 'sdimginfo-style', sdimginfoC = 'sdimginfo-config', sdimginfoA = 'sdimginfo-anim';
 let SDImageInfoImageViewer = null, SDImageInfoNonLocal = false;
 
-onUiLoaded(() => {
-  if (_('tab_SDImageInfo')) {
+let SDImageInfoStarted = false;
+console.log('[SDImageInfo] main.js v4 cargado');
+
+function SDImageInfoInit() {
+  const ready = ['tab_SDImageInfo', 'SDImageInfo-Column', 'SDImageInfo-Row', 'SDImageInfo-Image', 'SDImageInfo-HTML', 'SDImageInfo-ENV']
+    .every(id => _(id));
+
+  if (SDImageInfoStarted || !ready) return;
+  SDImageInfoStarted = true;
+
+  try {
     SDImageInfoCreateSetting();
 
     const column = _('SDImageInfo-Column'),
@@ -149,8 +158,14 @@ onUiLoaded(() => {
       elements: () => ({ sendButton: sendButton, outputPanel: outputPanel }),
       classes: () => ({ outputDisplay: 'sdimginfo-display-output-panel', outputFail: 'sdimginfo-display-output-fail' })
     });
+    console.log('[SDImageInfo] interfaz lista');
+  } catch (e) {
+    console.error('[SDImageInfo] fallo al iniciar:', e);
   }
-});
+}
+
+onUiLoaded(SDImageInfoInit);
+onUiUpdate(SDImageInfoInit);
 
 function SDImageInfoArrowEvent(arrow) {
   let locked = false;
@@ -332,6 +347,7 @@ function SDImageInfoDisplayImageViewer(imgEL) {
 // parser ⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻⸻
 
 async function SDImageInfoParser() {
+  SDImageInfoInit();
   const Tab = _('tab_SDImageInfo'),
   RawOutput = $('#SDImageInfo-Geninfo textarea'),
   Column = _('SDImageInfo-Column'),
@@ -345,27 +361,30 @@ async function SDImageInfoParser() {
   if (!img) {
     outputHTML.innerHTML = await SharedPlainTextToHTML('SDImageInfo', '');
     [Tab, Column, Row, ImagePanel].forEach(el => el.classList.remove(sdimginfoS));
-    spinner.className = gearButton.className = '';
+    if (spinner) spinner.className = '';
+    if (gearButton) gearButton.className = '';
     return;
   }
 
   [Tab, Column, Row, ImagePanel].forEach(el => el.classList.add(sdimginfoS));
-  gearButton.classList.add(sdimginfoA);
-  setTimeout(() => gearButton.classList.remove(sdimginfoA), 100);
+  gearButton?.classList.add(sdimginfoA);
+  setTimeout(() => gearButton?.classList.remove(sdimginfoA), 100);
 
-  if (SDImageInfoNonLocal) {
+  if (SDImageInfoNonLocal && spinner) {
     spinner.style.display = 'flex';
     requestAnimationFrame(() => spinner.classList.add(sdimginfoA));
   }
 
   img.onclick = img.onauxclick = e => (e.button === 0 || e.button === 1) && (e.preventDefault(), SDImageInfoDisplayImageViewer(img));
   img.ondrag = img.ondragend = img.ondragstart = (e) => (e.stopPropagation(), e.preventDefault());
-  img.onload = () => {
+  const reveal = () => {
     img.style.opacity = '1';
-    spinner.classList.remove(sdimginfoA)
-    setTimeout(() => spinner.style.display = '', 800);
+    spinner?.classList.remove(sdimginfoA);
+    setTimeout(() => spinner && (spinner.style.display = ''), 800);
     setTimeout(() => document.addEventListener('keydown', window.SDimageInfoKeydown, true), 100);
   };
+  img.onload = reveal;
+  if (img.complete && img.naturalWidth) reveal(); // Gradio 6: la imagen puede haber cargado antes
 
   const output = await SharedImageParser(img, true);
   window.SDImageInfoRawOutput = RawOutput.value = output;

@@ -6,7 +6,7 @@ const sdimginfoS = 'sdimginfo-style', sdimginfoC = 'sdimginfo-config', sdimginfo
 let SDImageInfoImageViewer = null, SDImageInfoNonLocal = false;
 
 let SDImageInfoStarted = false;
-console.log('[SDImageInfo] main.js v7 cargado');
+console.log('[SDImageInfo] main.js v8 cargado');
 
 function SDImageInfoInit() {
   const ready = ['tab_SDImageInfo', 'SDImageInfo-Column', 'SDImageInfo-Row', 'SDImageInfo-Image', 'SDImageInfo-HTML', 'SDImageInfo-ENV']
@@ -113,7 +113,8 @@ function SDImageInfoInit() {
       const imgColumn = _('SDImageInfo-Image-Column'),
       btn = ['Clear', 'Limpiar', 'Borrar']
         .map(l => $(`#SDImageInfo-Image button[aria-label="${l}"], #SDImageInfo-Image button[title="${l}"]`))
-        .find(Boolean);
+        .find(Boolean) || [...$$('#SDImageInfo-Image .icon-button-wrapper button')].pop();
+      console.log('[SDImageInfo] X: botón de Gradio', btn);
       btn && (
         imgColumn.classList.add('popup'), setTimeout(() => imgColumn.classList.remove('popup'), 310),
         btn.click(),
@@ -381,12 +382,20 @@ async function SDImageInfoParser() {
 function SDImageInfoSendButton(id) {
   const OutputRaw = window.SDImageInfoRawOutput,
 
-  // Se repite tras el pegado, que llega después del clic
+  // Se repite porque el pegado llega después del clic
   ADetailer = (id) => {
     const i = `script_${id === 'txt2img_tab' ? 'txt2img' : 'img2img'}_adetailer_ad_main_accordion`;
-    [0, 700, 2000].forEach(ms => setTimeout(() => {
-      if (!_(i)) return console.warn('[SDImageInfo] no existe', i);
-      if (typeof inputAccordionChecked === 'function') inputAccordionChecked(i, true);
+    [500, 1500, 3000, 5000].forEach(ms => setTimeout(() => {
+      const acc = _(i), real = $(`#${i}-checkbox input`);
+      if (!acc || !real) return console.warn('[SDImageInfo] ADetailer no encontrado', i, !!acc, !!real);
+
+      if (acc.visibleCheckbox) acc.visibleCheckbox.checked = true;
+      real.checked = true;
+      updateInput(real); // avisa a Gradio; marcar la casilla sola no basta
+
+      const label = acc.querySelector('.label-wrap');
+      if (label && !label.classList.contains('open')) label.click();
+      console.log('[SDImageInfo] ADetailer activado', i);
     }, ms));
   },
 

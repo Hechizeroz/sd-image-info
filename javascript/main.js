@@ -6,7 +6,7 @@ const sdimginfoS = 'sdimginfo-style', sdimginfoC = 'sdimginfo-config', sdimginfo
 let SDImageInfoImageViewer = null, SDImageInfoNonLocal = false;
 
 let SDImageInfoStarted = false;
-console.log('[SDImageInfo] main.js v8 cargado');
+console.log('[SDImageInfo] main.js v9 cargado');
 
 function SDImageInfoInit() {
   const ready = ['tab_SDImageInfo', 'SDImageInfo-Column', 'SDImageInfo-Row', 'SDImageInfo-Image', 'SDImageInfo-HTML', 'SDImageInfo-ENV']
@@ -374,7 +374,11 @@ async function SDImageInfoParser() {
   if (img.complete && img.naturalWidth) reveal(); // Gradio 6: la imagen puede haber cargado antes
 
   const output = await SharedImageParser(img, true);
-  window.SDImageInfoRawOutput = RawOutput.value = output;
+  window.SDImageInfoRawOutput = output;
+  // reForge marca la casilla de ADetailer al pegar si el texto trae "ADetailer enable"
+  RawOutput.value = output?.includes('ADetailer model') && !output.includes('ADetailer enable')
+    ? `${output.trimEnd()}, ADetailer enable: True`
+    : output;
   updateInput(RawOutput);
   outputHTML.innerHTML = await SharedPlainTextToHTML('SDImageInfo', output);
 }
@@ -382,30 +386,11 @@ async function SDImageInfoParser() {
 function SDImageInfoSendButton(id) {
   const OutputRaw = window.SDImageInfoRawOutput,
 
-  // Se repite porque el pegado llega después del clic
-  ADetailer = (id) => {
-    const i = `script_${id === 'txt2img_tab' ? 'txt2img' : 'img2img'}_adetailer_ad_main_accordion`;
-    [500, 1500, 3000, 5000].forEach(ms => setTimeout(() => {
-      const acc = _(i), real = $(`#${i}-checkbox input`);
-      if (!acc || !real) return console.warn('[SDImageInfo] ADetailer no encontrado', i, !!acc, !!real);
-
-      if (acc.visibleCheckbox) acc.visibleCheckbox.checked = true;
-      real.checked = true;
-      updateInput(real); // avisa a Gradio; marcar la casilla sola no basta
-
-      const label = acc.querySelector('.label-wrap');
-      if (label && !label.classList.contains('open')) label.click();
-      console.log('[SDImageInfo] ADetailer activado', i);
-    }, ms));
-  },
-
   mahiro = (id) => {
     const i = `#${id.replace('_tab', '')}_script_container span`,
     cb = Array.from($$(i)).find(s => s.textContent.trim() === 'Enable Mahiro CFG')?.previousElementSibling;
     if (cb && !cb.checked) cb.click();
   };
-
-  if (['txt2img_tab', 'img2img_tab', 'inpaint_tab'].includes(id) && OutputRaw?.includes('ADetailer model')) ADetailer(id);
 
   if (['txt2img_tab', 'img2img_tab'].includes(id)) {
     if (OutputRaw?.includes('mahiro_cfg_enabled: True')) mahiro(id);
@@ -565,4 +550,3 @@ fill="currentColor" stroke="" stroke-width="2"/>
 <polygon fill="currentColor" points="95.936,214.656 256,378.016 416.064,214.656 366.096,165.856 256,278.208 145.904,165.856"/>
 </svg>`
 };
-

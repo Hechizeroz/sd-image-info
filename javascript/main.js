@@ -6,7 +6,7 @@ const sdimginfoS = 'sdimginfo-style', sdimginfoC = 'sdimginfo-config', sdimginfo
 let SDImageInfoImageViewer = null, SDImageInfoNonLocal = false;
 
 let SDImageInfoStarted = false;
-console.log('[SDImageInfo] main.js v9 cargado');
+console.log('[SDImageInfo] main.js v10 cargado');
 
 function SDImageInfoInit() {
   const ready = ['tab_SDImageInfo', 'SDImageInfo-Column', 'SDImageInfo-Row', 'SDImageInfo-Image', 'SDImageInfo-HTML', 'SDImageInfo-ENV']
@@ -108,6 +108,16 @@ function SDImageInfoInit() {
         }
       })
     );
+
+    // Si la imagen nueva aparece después del evento change, leerla igualmente
+    let pending;
+    new MutationObserver(() => {
+      clearTimeout(pending);
+      pending = setTimeout(() => {
+        const img = $('#SDImageInfo-Image img');
+        if (img && img.dataset.sdParsed !== img.src) SDImageInfoParser();
+      }, 300);
+    }).observe(_('SDImageInfo-Image'), { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
 
     window.SDImageInfoClearImage = () => {
       const imgColumn = _('SDImageInfo-Image-Column'),
@@ -346,7 +356,10 @@ async function SDImageInfoParser() {
   spinner = _('SDImageInfo-Spinner');
 
   if (!img) {
-    outputHTML.innerHTML = await SharedPlainTextToHTML('SDImageInfo', '');
+    // limpiar los datos de la imagen anterior, incluido Post Processing
+    window.SDImageInfoRawOutput = window.SharedParserPostProcessingInfo = window.SharedParserExtrasInfo = '';
+    outputHTML.innerHTML = '';
+    if (spinner) spinner.style.display = '';
     [Tab, Column, Row, ImagePanel].forEach(el => el.classList.remove(sdimginfoS));
     if (spinner) spinner.className = '';
     if (gearButton) gearButton.className = '';
@@ -370,6 +383,7 @@ async function SDImageInfoParser() {
     setTimeout(() => spinner && (spinner.style.display = ''), 800);
     setTimeout(() => document.addEventListener('keydown', window.SDimageInfoKeydown, true), 100);
   };
+  img.dataset.sdParsed = img.src;
   img.onload = reveal;
   if (img.complete && img.naturalWidth) reveal(); // Gradio 6: la imagen puede haber cargado antes
 

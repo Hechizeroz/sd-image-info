@@ -1194,8 +1194,8 @@ body.sdimginfo-body-dont-scroll {
   top: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: center;
+  object-fit: cover;
+  object-position: center top;
 }
 
 /* Gradio 6: oculta sus botones; la X de la extensión los reemplaza */
